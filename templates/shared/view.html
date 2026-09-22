@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScrumRun View</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #262a34;
+    --muted: #8b93a1;
+    --fg: #e6e9ef;
+    --accent: #5aa1ff;
+    --ok: #4ac68a;
+    --warn: #e9b949;
+    --err: #ef6f6f;
+    --mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f7f8fa; --panel:#fff; --border:#e2e5ec; --muted:#5f6773; --fg:#0f1115; --accent:#1e6feb; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 16px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; }
+  main { padding: 16px 24px; display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+  section h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; font-weight: 600; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .toolbar .group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .toolbar button { background: transparent; border: 0; color: var(--muted); padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .toolbar button.active { background: var(--border); color: var(--fg); }
+  .toolbar button:hover { color: var(--fg); }
+  .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start; }
+  .kanban.compact { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .col { min-width: 0; }
+  .col h3 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .06em; display: flex; align-items: center; gap: 6px; }
+  .col h3 .count { background: var(--border); color: var(--fg); padding: 1px 6px; border-radius: 10px; font-family: var(--mono); font-size: 10px; }
+  .col-body { max-height: 70vh; overflow-y: auto; padding-right: 4px; }
+  .col-body::-webkit-scrollbar { width: 6px; }
+  .col-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s, transform .1s, box-shadow .15s; }
+  .card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .card .id { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+  .card .title { font-size: 13.5px; font-weight: 500; margin-top: 3px; line-height: 1.35; color: var(--fg); }
+  .card .meta { font-size: 11px; color: var(--muted); margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .kanban.compact .card { padding: 7px 9px; }
+  .kanban.compact .card .title { font-size: 12.5px; }
+  .kanban.compact .card .meta { display: none; }
+  body.list-mode .kanban { display: block; }
+  body.list-mode .col { margin-bottom: 20px; }
+  body.list-mode .col-body { max-height: none; }
+  body.list-mode .card { display: grid; grid-template-columns: 100px 1fr auto; gap: 12px; align-items: center; padding: 8px 14px; }
+  body.list-mode .card .id { margin: 0; }
+  body.list-mode .card .title { margin: 0; }
+  body.list-mode .card .meta { margin: 0; justify-content: flex-end; }
+  body.readonly .card { cursor: default; }
+  body.readonly .card:hover { transform: none; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; background: var(--border); font-size: 10px; font-family: var(--mono); }
+  .badge.type-fix { color: var(--err); }
+  .badge.type-feature { color: var(--accent); }
+  .badge.type-docs { color: var(--muted); }
+  .badge.assignee { color: var(--accent); background: color-mix(in oklab, var(--accent) 15%, transparent); }
+  .search { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; width: 240px; }
+  .empty { color: var(--muted); font-style: italic; padding: 8px 0; }
+  .err { color: var(--err); font-family: var(--mono); font-size: 12px; }
+  #detail { position: fixed; top: 0; right: 0; height: 100vh; width: min(560px, 60vw); background: var(--panel); border-left: 1px solid var(--border); padding: 16px 20px; overflow: auto; box-shadow: -6px 0 24px rgba(0,0,0,.15); transform: translateX(100%); transition: transform .18s; z-index: 10; }
+  #detail.open { transform: translateX(0); }
+  #detail pre { white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border); }
+  #detail .close { float: right; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; }
+  .list-item { padding: 6px 0; border-bottom: 1px dotted var(--border); cursor: pointer; }
+  .list-item:last-child { border-bottom: 0; }
+  .list-item:hover { color: var(--accent); }
+  .row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+  .row .muted { color: var(--muted); }
+  .header-right { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ScrumRun</h1>
+  <span class="sub" id="project-label">loading…</span>
+  <div class="header-right">
+    <input type="search" class="search" id="search" placeholder="filter by id or title" />
+  </div>
+</header>
+<main>
+  <section id="err-panel" style="display:none"><h2>Load error</h2><div class="err" id="err-msg"></div></section>
+  <section>
+    <h2>Tasks</h2>
+    <div class="toolbar">
+      <div class="group" role="tablist" aria-label="View mode">
+        <button data-mode="kanban" class="active">Kanban</button>
+        <button data-mode="compact">Compact</button>
+        <button data-mode="list">List</button>
+      </div>
+    </div>
+    <div class="kanban" id="kanban"></div>
+  </section>
+  <section>
+    <h2>Guardrails</h2>
+    <div id="guardrails"><div class="empty">loading…</div></div>
+  </section>
+  <section>
+    <h2>Recent Runs</h2>
+    <div id="runs"><div class="empty">loading…</div></div>
+  </section>
+  <section>
+    <h2>Decisions</h2>
+    <div id="decisions"><div class="empty">loading…</div></div>
+  </section>
+</main>
+<aside id="detail" aria-hidden="true">
+  <button class="close" id="detail-close" aria-label="close">×</button>
+  <div id="detail-body"></div>
+</aside>
+<script>
+(() => {
+  "use strict";
+  const STATUS_ORDER = ["backlog", "running", "in_progress", "validating", "learning", "blocked", "failed", "completed"];
+  const STATUS_LABELS = {
+    backlog: "Backlog",
+    running: "Running",
+    in_progress: "In progress",
+    validating: "Validating",
+    learning: "Learning",
+    blocked: "Blocked",
+    failed: "Failed",
+    completed: "Completed"
+  };
+
+  function parseFrontmatter(text) {
+    const match = /^---\r?\n([\s\S]*?)\r?\n---([\s\S]*)$/.exec(text);
+    if (!match) return { record: {}, body: text };
+    const record = {};
+    for (const raw of match[1].split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) continue;
+      const colon = line.indexOf(":");
+      if (colon === -1) continue;
+      const key = line.slice(0, colon).trim();
+      const value = line.slice(colon + 1).trim();
+      record[key] = value.replace(/^"(.*)"$/, "$1");
+    }
+    return { record, body: match[2].trimStart() };
+  }
+
+  async function tryFetch(url) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      return await res.text();
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchArtifactsByPrefix(dir, prefix, cap = 999) {
+    const found = [];
+    // Try increasing IDs; stop after 3 consecutive misses beyond the last hit.
+    let consecutiveMisses = 0;
+    for (let i = 1; i <= cap && consecutiveMisses < 5; i += 1) {
+      const id = `${prefix}-${String(i).padStart(3, "0")}`;
+      const text = await tryFetch(`${dir}/${id}.md`);
+      if (text === null) {
+        consecutiveMisses += 1;
+        continue;
+      }
+      consecutiveMisses = 0;
+      const parsed = parseFrontmatter(text);
+      parsed.record.id = parsed.record.id || id;
+      parsed.file = `${dir}/${id}.md`;
+      found.push(parsed);
+    }
+    return found;
+  }
+
+  function extractHeading(body) {
+    const line = body.split(/\r?\n/).find((l) => l.trim().startsWith("# "));
+    return line ? line.replace(/^# /, "").trim() : "(untitled)";
+  }
+
+  function renderKanban(tasks) {
+    const bucket = {};
+    for (const task of tasks) {
+      const status = task.record.status || "backlog";
+      if (!bucket[status]) bucket[status] = [];
+      bucket[status].push(task);
+    }
+    const ordered = STATUS_ORDER.filter((s) => bucket[s] && bucket[s].length);
+    const container = document.getElementById("kanban");
+    container.innerHTML = "";
+    if (!ordered.length) { container.innerHTML = '<div class="empty">no tasks found</div>'; return; }
+    for (const status of ordered) {
+      const col = document.createElement("div");
+      col.className = "col";
+      col.innerHTML = `<h3>${STATUS_LABELS[status] || status} <span class="count">${bucket[status].length}</span></h3>`;
+      const body = document.createElement("div");
+      body.className = "col-body";
+      col.appendChild(body);
+      for (const task of bucket[status]) {
+        const title = extractHeading(task.body);
+        const type = task.record.type || "task";
+        const branch = task.record.branch;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.id = task.record.id;
+        const assignee = task.record.assignee;
+        card.dataset.assignee = assignee || "";
+        card.innerHTML = `
+          <div class="id">${task.record.id}</div>
+          <div class="title"></div>
+          <div class="meta">
+            <span class="badge type-${type}">${type}</span>
+            ${assignee ? `<span class="badge assignee">@${assignee}</span>` : ""}
+            ${branch ? `<span class="badge">${branch}</span>` : ""}
+            ${task.record.sprint ? `<span class="badge">${task.record.sprint}</span>` : ""}
+          </div>`;
+        card.querySelector(".title").textContent = title;
+        card.addEventListener("click", () => openDetail(task));
+        body.appendChild(card);
+      }
+      container.appendChild(col);
+    }
+  }
+
+  function renderList(id, items, format) {
+    const el = document.getElementById(id);
+    el.innerHTML = "";
+    if (!items.length) { el.innerHTML = '<div class="empty">none</div>'; return; }
+    for (const item of items) {
+      const row = document.createElement("div");
+      row.className = "list-item";
+      row.innerHTML = format(item);
+      row.addEventListener("click", () => openDetail(item));
+      el.appendChild(row);
+    }
+  }
+
+  function renderGuardrailsFromText(text) {
+    const el = document.getElementById("guardrails");
+    if (!text) { el.innerHTML = '<div class="empty">guardrails.md not found</div>'; return; }
+    const rules = [];
+    for (const match of text.matchAll(/^##\s+(GR-\d+)\s+-\s+(.+)$/gm)) {
+      rules.push({ id: match[1], title: match[2] });
+    }
+    el.innerHTML = rules.length
+      ? rules.map((r) => `<div class="row"><span>${r.id}</span><span class="muted">${r.title}</span></div>`).join("")
+      : '<div class="empty">no guardrails declared</div>';
+  }
+
+  function openDetail(artifact) {
+    const body = document.getElementById("detail-body");
+    const record = artifact.record || {};
+    const meta = Object.entries(record).map(([k, v]) => `${k}: ${v}`).join("\n");
+    body.innerHTML = `
+      <h2 style="margin-top:0;font-size:14px">${record.id || "(unknown)"}</h2>
+      <div class="sub" style="margin-bottom:10px">${extractHeading(artifact.body || "")}</div>
+      <pre>${escape(meta)}</pre>
+      <pre>${escape(artifact.body || "")}</pre>
+      <div class="sub"><a href="${artifact.file || "#"}" target="_blank" rel="noopener">open raw file</a></div>`;
+    document.getElementById("detail").classList.add("open");
+    document.getElementById("detail").setAttribute("aria-hidden", "false");
+  }
+
+  function escape(s) { return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+
+  document.getElementById("detail-close").addEventListener("click", () => {
+    document.getElementById("detail").classList.remove("open");
+    document.getElementById("detail").setAttribute("aria-hidden", "true");
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const assigneeFilter = (params.get("assignee") || "").trim().toLowerCase();
+  const readonly = params.get("readonly") === "1";
+
+  function applyFilters() {
+    const q = (document.getElementById("search").value || "").trim().toLowerCase();
+    for (const card of document.querySelectorAll(".card")) {
+      const text = card.textContent.toLowerCase();
+      const cardAssignee = (card.dataset.assignee || "").toLowerCase();
+      const matchesSearch = !q || text.includes(q);
+      const matchesAssignee = !assigneeFilter || cardAssignee === assigneeFilter;
+      card.style.display = matchesSearch && matchesAssignee ? "" : "none";
+    }
+  }
+
+  document.getElementById("search").addEventListener("input", applyFilters);
+
+  const kanbanEl = document.getElementById("kanban");
+  const savedMode = localStorage.getItem("scrumrun.view.mode") || "kanban";
+  function setMode(mode) {
+    kanbanEl.classList.toggle("compact", mode === "compact");
+    document.body.classList.toggle("list-mode", mode === "list");
+    for (const button of document.querySelectorAll(".toolbar button")) {
+      button.classList.toggle("active", button.dataset.mode === mode);
+    }
+    localStorage.setItem("scrumrun.view.mode", mode);
+  }
+  for (const button of document.querySelectorAll(".toolbar button")) {
+    button.addEventListener("click", () => setMode(button.dataset.mode));
+  }
+  setMode(savedMode);
+  if (readonly) document.body.classList.add("readonly");
+  if (assigneeFilter) {
+    const label = document.getElementById("project-label");
+    label.textContent = label.textContent + ` · filter: @${assigneeFilter}`;
+  }
+
+  async function boot() {
+    const label = document.getElementById("project-label");
+    const [tasks, runs, decisions, guardrailsText, methodText, stateText] = await Promise.all([
+      fetchArtifactsByPrefix("tasks", "TASK", 999),
+      fetchArtifactsByPrefix("runs", "RUN", 999),
+      fetchArtifactsByPrefix("memory/decisions", "DEC", 999),
+      tryFetch("guardrails.md"),
+      tryFetch("method.json"),
+      tryFetch("state.md")
+    ]);
+    if (methodText) {
+      try { const m = JSON.parse(methodText); label.textContent = `method ${m.method || "?"} · ${tasks.length} tasks · ${runs.length} runs`; }
+      catch { label.textContent = `${tasks.length} tasks · ${runs.length} runs`; }
+    } else {
+      label.textContent = `${tasks.length} tasks · ${runs.length} runs`;
+    }
+    if (!tasks.length && !runs.length && !guardrailsText && !stateText) {
+      document.getElementById("err-panel").style.display = "";
+      document.getElementById("err-msg").textContent = "No .scrumrun/ artifacts loaded. If you are viewing via file:// and your browser blocks local fetch, serve the folder: cd .scrumrun && python3 -m http.server 8080, then open http://localhost:8080/view.html";
+      return;
+    }
+    renderKanban(tasks);
+    applyFilters();
+    renderList("runs", runs.slice().reverse().slice(0, 20), (r) => `<div class="row"><span>${r.record.id}</span><span class="muted">${extractHeading(r.body)}</span></div>`);
+    renderList("decisions", decisions, (d) => `<div class="row"><span>${d.record.id}</span><span class="muted">${extractHeading(d.body)}</span></div>`);
+    renderGuardrailsFromText(guardrailsText);
+  }
+
+  boot().catch((error) => {
+    document.getElementById("err-panel").style.display = "";
+    document.getElementById("err-msg").textContent = String(error && error.message || error);
+  });
+})();
+</script>
+</body>
+</html>

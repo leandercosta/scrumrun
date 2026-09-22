@@ -65,6 +65,8 @@ Usage:
   scrumrun init [--local|--shared] [--lean] [--no-agent-hint] [--force]
   scrumrun status
   scrumrun view [--port 8080] [--host 127.0.0.1] [--no-open]
+  scrumrun sync [--repair] [--apply]
+  scrumrun lock <acquire|release|status|reap> [ARTIFACT-ID] [--note "..."] [--ttl <minutes>] [--force]
   scrumrun core [--path|--prompt]
   scrumrun commands
   scrumrun migrate --to 2 --dry-run
@@ -2749,6 +2751,53 @@ if (!command || command === "--help" || command === "-h") {
     process.exitCode = 1;
   } else {
     initProject({ force, mode: shared ? "shared" : "local", agentHint: shared || !noAgentHint, lean });
+  }
+} else if (command === "sync") {
+  try {
+    const { sync } = require(path.join(root, "lib", "team", "sync"));
+    const result = sync(process.cwd(), {
+      autoRepair: args.includes("--repair"),
+      apply: args.includes("--apply")
+    });
+    console.log(JSON.stringify(result, null, 2));
+    if (["dirty", "fetch-failed", "rebase-conflict", "no-project", "no-git", "no-remote", "detached"].includes(result.status)) {
+      process.exitCode = 1;
+    }
+  } catch (error) {
+    console.error(`sync failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+} else if (command === "lock") {
+  try {
+    const locks = require(path.join(root, "lib", "team", "locks"));
+    const scrumDir = path.join(process.cwd(), ".scrumrun");
+    if (!fs.existsSync(scrumDir)) throw new Error("ScrumRun project not initialized.");
+    const action = args[1];
+    const id = args[2];
+    if (action === "--status" || action === "status") {
+      console.log(JSON.stringify(locks.status(scrumDir, id), null, 2));
+    } else if (action === "--acquire" || action === "acquire") {
+      if (!id) throw new Error("Usage: scrumrun lock acquire <ARTIFACT-ID> [--note \"...\"] [--ttl <minutes>]");
+      const noteIdx = args.indexOf("--note");
+      const ttlIdx = args.indexOf("--ttl");
+      const note = noteIdx !== -1 ? args[noteIdx + 1] : null;
+      const ttlMs = ttlIdx !== -1 ? Number(args[ttlIdx + 1]) * 60 * 1000 : undefined;
+      const result = locks.acquire(scrumDir, id, { note, ttlMs });
+      console.log(JSON.stringify(result, null, 2));
+      if (result.status === "conflict") process.exitCode = 1;
+    } else if (action === "--release" || action === "release") {
+      if (!id) throw new Error("Usage: scrumrun lock release <ARTIFACT-ID> [--force]");
+      const result = locks.release(scrumDir, id, { force: args.includes("--force") });
+      console.log(JSON.stringify(result, null, 2));
+      if (result.status === "denied") process.exitCode = 1;
+    } else if (action === "--reap" || action === "reap") {
+      console.log(JSON.stringify(locks.reapExpired(scrumDir), null, 2));
+    } else {
+      console.log("Usage: scrumrun lock <acquire|release|status|reap> [ARTIFACT-ID] [--note \"...\"] [--ttl <minutes>] [--force]");
+    }
+  } catch (error) {
+    console.error(`lock failed: ${error.message}`);
+    process.exitCode = 1;
   }
 } else if (command === "view") {
   (async () => {
