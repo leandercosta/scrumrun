@@ -4,6 +4,12 @@ All notable changes follow Semantic Versioning.
 
 ## Unreleased
 
+## 4.1.4 - 2026-09-22
+
+### Added
+
+- **`scrumrun view`.** New command that spins up a temporary HTTP server on `127.0.0.1:8080` (falls back to the next free port up to 8100), serves `.scrumrun/` as static files with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and opens the browser at `view.html`. Removes the friction of `file://` fetch restrictions in Brave/Chrome/Safari and eliminates the need for `python3 -m http.server`. Flags: `--port <n>`, `--host <ip>` (default `127.0.0.1` — never bind to `0.0.0.0` unless explicit), `--no-open` (headless). Cross-platform browser open via `open` (macOS), `xdg-open` (Linux), `start` (Windows). Ctrl+C to stop.
+
 ## 4.1.3 - 2026-09-22
 
 ### Fixed

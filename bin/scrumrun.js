@@ -64,6 +64,7 @@ Usage:
   scrumrun update  [all|codex|opencode|claude] [--project] [--seal-policy] [--migrate] [--repair-legacy] [--verbose]
   scrumrun init [--local|--shared] [--lean] [--no-agent-hint] [--force]
   scrumrun status
+  scrumrun view [--port 8080] [--host 127.0.0.1] [--no-open]
   scrumrun core [--path|--prompt]
   scrumrun commands
   scrumrun migrate --to 2 --dry-run
@@ -2749,6 +2750,24 @@ if (!command || command === "--help" || command === "-h") {
   } else {
     initProject({ force, mode: shared ? "shared" : "local", agentHint: shared || !noAgentHint, lean });
   }
+} else if (command === "view") {
+  (async () => {
+    try {
+      const { view } = require(path.join(root, "lib", "view", "server"));
+      const portArg = args.indexOf("--port");
+      const hostArg = args.indexOf("--host");
+      const port = portArg !== -1 && args[portArg + 1] ? Number(args[portArg + 1]) : 8080;
+      const host = hostArg !== -1 && args[hostArg + 1] ? args[hostArg + 1] : "127.0.0.1";
+      const autoOpen = !args.includes("--no-open");
+      const { server } = await view(process.cwd(), { port, host, autoOpen });
+      const stop = () => { server.close(() => process.exit(0)); };
+      process.on("SIGINT", stop);
+      process.on("SIGTERM", stop);
+    } catch (error) {
+      console.error(`view failed: ${error.message}`);
+      process.exitCode = 1;
+    }
+  })();
 } else if (command === "repair") {
   const scrumDir = path.join(process.cwd(), ".scrumrun");
   try {
