@@ -34,8 +34,7 @@
   .toolbar button { background: transparent; border: 0; color: var(--muted); padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   .toolbar button.active { background: var(--border); color: var(--fg); }
   .toolbar button:hover { color: var(--fg); }
-  .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start; }
-  .kanban.compact { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .kanban { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 320px)); gap: 14px; align-items: start; justify-content: start; }
   .col { min-width: 0; }
   .col h3 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .06em; display: flex; align-items: center; gap: 6px; }
   .col h3 .count { background: var(--border); color: var(--fg); padding: 1px 6px; border-radius: 10px; font-family: var(--mono); font-size: 10px; }
@@ -47,9 +46,6 @@
   .card .id { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .04em; }
   .card .title { font-size: 13.5px; font-weight: 500; margin-top: 3px; line-height: 1.35; color: var(--fg); }
   .card .meta { font-size: 11px; color: var(--muted); margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap; }
-  .kanban.compact .card { padding: 7px 9px; }
-  .kanban.compact .card .title { font-size: 12.5px; }
-  .kanban.compact .card .meta { display: none; }
   body.list-mode .kanban { display: block; }
   body.list-mode .col { margin-bottom: 20px; }
   body.list-mode .col-body { max-height: none; }
@@ -120,7 +116,6 @@
     <div class="toolbar">
       <div class="group" role="tablist" aria-label="View mode">
         <button data-mode="kanban" class="active">Kanban</button>
-        <button data-mode="compact">Compact</button>
         <button data-mode="list">List</button>
       </div>
     </div>
@@ -275,16 +270,40 @@
     }
   }
 
+  function truncate(text, max = 150) {
+    const t = String(text || "").replace(/\s+/g, " ").trim();
+    return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
+  }
+
   function renderGuardrailsFromText(text) {
     const el = document.getElementById("guardrails");
     if (!text) { el.innerHTML = '<div class="empty">guardrails.md not found</div>'; return; }
     const rules = [];
-    for (const match of text.matchAll(/^##\s+(GR-\d+)\s+-\s+(.+)$/gm)) {
-      rules.push({ id: match[1], title: match[2] });
+    // Parse each ## GR-XXX block: capture id, title, and body until next ## or EOF
+    const blockRe = /^##\s+(GR-\d+)\s+-\s+(.+?)\r?\n([\s\S]*?)(?=^##\s+GR-|\Z)/gm;
+    let match;
+    while ((match = blockRe.exec(text)) !== null) {
+      rules.push({ id: match[1], title: match[2].trim(), body: match[3].trim() });
     }
-    el.innerHTML = rules.length
-      ? rules.map((r) => `<div class="list-item"><span class="row-id">${r.id}</span><span class="row-text">${escape(r.title)}</span></div>`).join("")
-      : '<div class="empty">no guardrails declared</div>';
+    el.innerHTML = "";
+    if (!rules.length) { el.innerHTML = '<div class="empty">no guardrails declared</div>'; return; }
+    for (const rule of rules) {
+      const row = document.createElement("div");
+      row.className = "list-item";
+      row.innerHTML = `<span class="row-id">${rule.id}</span><span class="row-text">${escape(truncate(rule.title, 150))}</span>`;
+      row.addEventListener("click", () => openGuardrailDetail(rule));
+      el.appendChild(row);
+    }
+  }
+
+  function openGuardrailDetail(rule) {
+    const body = document.getElementById("detail-body");
+    body.innerHTML = `
+      <h2 style="margin-top:0;font-size:15px">${escape(rule.id)}</h2>
+      <div class="sub" style="margin-bottom:12px">${escape(rule.title)}</div>
+      <div class="md">${renderMarkdown(rule.body)}</div>`;
+    document.getElementById("detail").classList.add("open");
+    document.getElementById("detail").setAttribute("aria-hidden", "false");
   }
 
   function escape(s) { return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
@@ -425,9 +444,9 @@
   document.getElementById("search").addEventListener("input", applyFilters);
 
   const kanbanEl = document.getElementById("kanban");
-  const savedMode = localStorage.getItem("scrumrun.view.mode") || "kanban";
+  const savedMode = localStorage.getItem("scrumrun.view.mode") === "list" ? "list" : "kanban";
   function setMode(mode) {
-    kanbanEl.classList.toggle("compact", mode === "compact");
+    if (mode !== "list") mode = "kanban";
     document.body.classList.toggle("list-mode", mode === "list");
     for (const button of document.querySelectorAll(".toolbar button")) {
       button.classList.toggle("active", button.dataset.mode === mode);

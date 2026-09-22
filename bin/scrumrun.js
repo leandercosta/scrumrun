@@ -64,7 +64,7 @@ Usage:
   scrumrun update  [all|codex|opencode|claude] [--project] [--seal-policy] [--migrate] [--repair-legacy] [--verbose]
   scrumrun init [--local|--shared] [--lean] [--no-agent-hint] [--force]
   scrumrun status
-  scrumrun view [--port 8080] [--host 127.0.0.1] [--no-open]
+  scrumrun view [--port <n>] [--host 127.0.0.1] [--no-open]        # port defaults to random ephemeral
   scrumrun sync [--repair] [--apply]
   scrumrun lock <acquire|release|status|reap> [ARTIFACT-ID] [--note "..."] [--ttl <minutes>] [--force]
   scrumrun core [--path|--prompt]
@@ -2805,7 +2805,7 @@ if (!command || command === "--help" || command === "-h") {
       const { view } = require(path.join(root, "lib", "view", "server"));
       const portArg = args.indexOf("--port");
       const hostArg = args.indexOf("--host");
-      const port = portArg !== -1 && args[portArg + 1] ? Number(args[portArg + 1]) : 8080;
+      const port = portArg !== -1 && args[portArg + 1] ? Number(args[portArg + 1]) : 0;
       const host = hostArg !== -1 && args[hostArg + 1] ? args[hostArg + 1] : "127.0.0.1";
       const autoOpen = !args.includes("--no-open");
       const { server } = await view(process.cwd(), { port, host, autoOpen });
