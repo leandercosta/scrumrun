@@ -5,9 +5,10 @@
 This project stores the complete ScrumRun v2 truth but uses a bounded default read path:
 
 1. `.scrumrun/guardrails.md`;
-2. `.scrumrun/state.md` — the briefing: active work, recent completions, open decisions, active memory, backlog queue, and pointers;
-3. only canonical artifacts referenced by the briefing's pointers (go deeper only when the briefing lacks what you need);
-4. `.scrumrun/core.md` only when method details are needed.
+2. `.scrumrun/rules.md` — the compact project operating map;
+3. `.scrumrun/state.md` — the briefing: active work, recent completions, open decisions, active memory, backlog queue, and pointers;
+4. only canonical artifacts referenced by the briefing's pointers (go deeper only when the briefing lacks what you need);
+5. `.scrumrun/core.md` only when method details are needed.
 
 Do not scan every Task, Run, Sprint, Feature, or Memory file by default. Generated `state.md`, `map.md`, and `.cache/` guide retrieval but never override canonical Markdown.
 
@@ -15,7 +16,7 @@ Natural-language product work begins as a read-only understanding pass. Explicit
 
 Guardrails are mandatory, but administrative state is not: block only for an explicit Guardrail, security/secret risk, destructive action without approval, or an unmet required Acceptance Criterion. Missing Runs, invalid legacy status vocabulary, stale generated views, and optional unrun tests are warnings to reconcile in Markdown. Record meaningful optional coverage gaps under `## Follow-ups`; they do not fail a delivered Task.
 
-`.scrumrun/guardrails.md` is canonical policy. Never bypass it, overwrite owner work, auto-confirm AI knowledge, auto-migrate v1 state, or print vault values.
+`.scrumrun/guardrails.md` is canonical policy. `.scrumrun/rules.md` is the owner-editable operational map: read and follow the sections applicable to the Task, but never use it to bypass Guardrails. Never overwrite owner work, auto-confirm AI knowledge, auto-migrate v1 state, or print vault values.
 
 `core.md` and `guardrails.md` are sealed policy. Never edit them during a product Task. A policy change requires an explicit owner request and `scrumrun update --project --seal-policy` after review.
 

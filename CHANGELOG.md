@@ -4,6 +4,24 @@ All notable changes follow Semantic Versioning.
 
 ## Unreleased
 
+## 4.3.0 - 2026-11-30
+
+### Added
+
+- Show recent Task completions with a fallback to historical Run summaries, recognize active Tasks by Git branch, and prioritize relevant confirmed memory.
+- Record handoff and verification instructions in Task Markdown. Structured Run completion can extract evidence-linked candidate Insights from the Task itself.
+- Show Decision and Insight statements, source IDs, and evidence through `knowledge study --why`.
+
+### Fixed
+
+- Preserve project-owned `AGENTS.md` on update and accept older blocking Guardrail declarations with fenced YAML.
+
+## 4.2.3 - 2026-09-22
+
+### Added
+
+- **Owner-editable `.scrumrun/rules.md` operating map.** ScrumRun now reads Project Rules immediately after Guardrails and before the generated briefing. Use it for directory ownership, sources of truth, conventions, and scoped validation; it never weakens or replaces `guardrails.md`. Fresh projects include a compact starter map. Existing projects receive it with `scrumrun update all --project`, which creates a missing file but preserves owner-authored content byte-for-byte.
+
 ## 4.2.2 - 2026-09-22
 
 ### Changed

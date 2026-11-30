@@ -379,18 +379,25 @@ function refreshProjectGuidance(cwd = process.cwd()) {
     fs.readFileSync(source, "utf8")
   );
   const results = [];
+  const rulesFile = path.join(cwd, ".scrumrun", "rules.md");
+  if (!fs.existsSync(rulesFile)) {
+    const rulesResult = copyFile(path.join(templates, "project", ".scrumrun", "rules.md"), rulesFile, { force: false, vars });
+    results.push({ status: rulesResult.status === "written" ? "updated" : rulesResult.status, dest: rulesResult.dest });
+  } else {
+    // This file is intentionally owner-authored. A package update only creates
+    // the starter map; it must never replace project routing or conventions.
+    results.push({ status: "skipped", dest: `${rulesFile} (owner-authored)` });
+  }
   const coreFile = path.join(cwd, ".scrumrun", "core.md");
   const coreResult = writeFile(coreFile, renderTemplate(path.join(root, "CORE.md")), { backup: true });
   results.push({ status: coreResult.changed ? "updated" : "skipped", dest: coreFile, backup: coreResult.backup });
   const agentsFile = path.join(cwd, "AGENTS.md");
-  if (!fs.existsSync(agentsFile) || looksLikeScrumRunAgents(agentsFile)) {
-    const current = readIfExists(agentsFile);
-    const leanProject = /lean read policy/i.test(current);
-    const template = path.join(templates, leanProject ? "project-lean" : "project", "AGENTS.md");
+  if (!fs.existsSync(agentsFile)) {
+    const template = path.join(templates, "project", "AGENTS.md");
     const agentResult = writeFile(agentsFile, renderTemplate(template), { backup: true });
     results.push({ status: agentResult.changed ? "updated" : "skipped", dest: agentsFile, backup: agentResult.backup });
   } else {
-    results.push({ status: "skipped", dest: `${agentsFile} (not recognized as ScrumRun-generated)` });
+    results.push({ status: "skipped", dest: `${agentsFile} (project-owned)` });
   }
   const marker = path.join(cwd, ".scrumrun", "method.json");
   const sealed = writeFile(marker, sealPolicyIntegrity(path.join(cwd, ".scrumrun")), { backup: true });
@@ -429,7 +436,7 @@ function updateInstallation(target, { migrate = false, project = false, sealPoli
       repairSummary = ` Legacy repair skipped: ${error.message}.`;
     }
   }
-  if (migrate && v2Project()) {
+  if ((migrate || project) && v2Project()) {
     try {
       refreshState(path.join(process.cwd(), ".scrumrun"));
     } catch {
@@ -1462,7 +1469,8 @@ function runV2Memory(subject, args) {
 function runSemanticContext(subject, args) {
   const action = args[0];
   if (subject === "study") {
-    const result = queryIndex(process.cwd(), args.join(" "));
+    const explain = action === "--why";
+    const result = queryIndex(process.cwd(), (explain ? args.slice(1) : args).join(" "), { explain });
     console.log(JSON.stringify(result, null, 2));
     return;
   }

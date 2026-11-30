@@ -53,6 +53,7 @@ AGENTS.md
 .scrumrun/
   core.md
   guardrails.md
+  rules.md
   config.md
   project.md
   state.md                         # generated, not authoritative
@@ -96,7 +97,7 @@ AGENTS.md
 
 **Normal operation never mutates Run state through the CLI.** Do not call `plan run --fail|--block|--retry|--finalize|--complete|--validate` or `plan task --start` in daily work. Those are owner-requested strict audit tools only. When a legacy Run already has the wrong administrative outcome, preserve it as history and correct the delivery record directly in the Task's Completion and Follow-ups.
 
-**Policy is sealed at the edge.** `core.md` is the universal execution contract and `guardrails.md` is project policy. Never edit either while delivering product work. A policy change requires an explicit owner request; after review, `scrumrun update --project --seal-policy` records fresh fingerprints. Daily work stays Markdown-only; `doctor --strict` and release audit policy fingerprints, canonical guardrails, and code checks at the boundary.
+**Policy is sealed at the edge.** `core.md` is the universal execution contract and `guardrails.md` is project policy. Never edit either while delivering product work. A policy change requires an explicit owner request; after review, `scrumrun update --project --seal-policy` records fresh fingerprints. `rules.md` is different: it is the owner-editable operating map for directory ownership, sources of truth, project conventions, and scoped validation. Read it before planning or executing work, but it never weakens Guardrails or creates an implicit safety gate. Daily work stays Markdown-only; `doctor --strict` and release audit policy fingerprints, canonical guardrails, and code checks at the boundary.
 
 **Markdown relations are the graph.** Every artifact has a stable ID. Use small frontmatter links such as `sprint: SPRINT-012`, `feature: FEAT-003`, and `depends_on: [TASK-151, DEC-008]`, plus a human-readable `## Related` section with relative links. Preserve all unknown frontmatter and all owner-defined sections. A Guardrail may require a Task section such as `## Migration Plan`, `## Rollback`, or `## Guardrail Evidence`; add it only to the affected Task and keep it until the rule is satisfied.
 
@@ -113,24 +114,26 @@ Apply project context in this order:
 1. owner/system instructions;
 2. universal method invariants in this guide and `SPEC.md`;
 3. `guardrails.md`;
-4. relevant confirmed Decisions and approved Knowledge;
-5. active Feature, Task, Sprint, and Run;
-6. relevant history and evidence;
-7. generated `state.md`, `map.md`, and cache projections.
+4. `rules.md` — project routing and operating conventions;
+5. relevant confirmed Decisions and approved Knowledge;
+6. active Feature, Task, Sprint, and Run;
+7. relevant history and evidence;
+8. generated `state.md`, `map.md`, and cache projections.
 
 Normal read path:
 
 1. `AGENTS.md`;
 2. `.scrumrun/guardrails.md`;
-3. `.scrumrun/state.md` — the **briefing**: a bounded summary of active work, recent completions with their technical summaries, open decisions, active memory, the backlog queue, and pointers;
-4. only the canonical ids and evidence relevant to current work;
-5. `.scrumrun/core.md` when method details or exceptional transitions are needed.
+3. `.scrumrun/rules.md` — the compact project operating map;
+4. `.scrumrun/state.md` — the **briefing**: a bounded summary of active work, recent completions with their technical summaries, open decisions, active memory, the backlog queue, and pointers;
+5. only the canonical ids and evidence relevant to current work;
+6. `.scrumrun/core.md` when method details or exceptional transitions are needed.
 
 The briefing is a progressive-disclosure index, not full context. Read it first and follow its pointers to specific artifacts (`## Where to look`, `scrumrun knowledge study "<topic>"`). Go deeper — a Task body, a Run ledger, a Decision — only when the briefing lacks what you need. Never treat the briefing as a substitute for the canonical artifact it points to.
 
 Lean mode is this bounded read policy; it is not permission to omit canonical truth.
 
-`guardrails.md` is the sole canonical project-policy file. `golden-rules.md` is a v1 migration source/compatibility pointer, not a competing authority. `config.md` stores interaction preferences and cannot weaken guardrails.
+`guardrails.md` is the sole canonical project-policy file. `rules.md` is the separate owner-editable operating map: use it for directory routing, source-of-truth pointers, conventions, and scoped validation. A rule marked `required` must be followed in its scope, but a safety boundary belongs in a Guardrail. `golden-rules.md` is a v1 migration source/compatibility pointer, not a competing authority. `config.md` stores interaction preferences and cannot weaken guardrails.
 
 ## Request lifecycle
 

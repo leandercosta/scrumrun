@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+# Optional local hook. Copy to .git/hooks/pre-commit and chmod +x it.
+# It is intentionally offline: the evaluator reads only the staged Git diff.
+#
+# Cross-platform notes:
+# - macOS / Linux: works out of the box.
+# - Windows: Git for Windows ships an embedded POSIX shell, so this hook
+#   runs as-is when committing from any git client (Git Bash, VS Code,
+#   JetBrains, GitHub Desktop). No `chmod` is needed on NTFS.
+set -eu
+
+if command -v scrumrun >/dev/null 2>&1; then
+  exec scrumrun review artifact --run --staged
+fi
+
+echo "ScrumRun pre-commit hook skipped: scrumrun is not installed." >&2

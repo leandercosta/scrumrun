@@ -4,7 +4,7 @@
 
 ScrumRun gives an agent a small command surface and a precise project memory: what should be done, how each attempt happened, which decisions constrain the code, and why the architecture exists in its current form.
 
-**Package:** `4.2.2` · **Method target:** `2.0.0` · **Runtime:** Node.js `>=22.13.0` · **License:** MIT
+**Package:** `4.3.0` · **Method target:** `2.0.0` · **Runtime:** Node.js `>=22.13.0` · **License:** MIT
 
 **New here?** Read the [Quickstart](docs/QUICKSTART.md) — first Run in under 10 minutes, no `SPEC.md` reading required. Full docs map in [`docs/INDEX.md`](docs/INDEX.md).
 
@@ -116,6 +116,12 @@ EXECUTING → VALIDATING → LEARNING → COMPLETED | FAILED | BLOCKED
 
 Every Task carries a short `## Done when` delivery contract. After approval, the agent works directly in code and Task Markdown until that contract is delivered: it keeps the full discover → implement → verify → fix → verify loop running. A report is allowed only when you ask for it and never ends execution. The normal close is a concise `## Completion`; `## Follow-ups` may only contain work outside the agreed contract. No CLI transition is required.
 
+Ask the agent to “continue where I stopped” in the current worktree. An active Task with a matching recorded branch takes priority. A `TASK-NNN` in the branch name can identify an older Task without branch metadata. If several Tasks match, the agent asks which one to resume. An optional `## Handoff` records the last verified change, what remains, and the next check.
+
+When closing a Task, record what changed and one concrete way to verify it in `## Completion`. If that work revealed a reusable lesson, check existing memory and write or update an evidence-linked candidate Insight with the Task as its source. The briefing shows recent Task completions and can surface confirmed memory linked to the Task, its Feature, or paths listed under `## Affected Files`. Older Run summaries remain available.
+
+Ask “why did we design this part this way?” with a file, symbol, or topic. The agent can open the matching Decision or Insight and cite the source Task and evidence. For terminal use, `scrumrun knowledge study --why "<topic>"` returns these references and labels the status of each result.
+
 **Opt-in Task-schema validator.** Adding `task_schema: 1` to a Task's frontmatter turns on the structural checks in `lib/v2/task-schema.js`: `## Request` + `## Done when` are required, `## Completion` (or an associated Run's `## Technical Summary`) is required once the Task is `completed`, and inside a git repo the Task must record its `branch` while executing. `scrumrun doctor --strict` and `scrumrun review artifact --run --strict` promote these to blocking errors; without `--strict` they are warnings. Legacy Tasks without `task_schema` are unaffected.
 
 Guardrails still apply. An agent stops only for an explicit active Guardrail, a secret/security risk, destructive work without approval, or an unmet required delivery criterion. Tests, reviews, and environments are gates only when the owner, `Done when`, or a Guardrail explicitly requires them. Optional missing E2E coverage is a follow-up/risk, not a failed Task.
@@ -130,7 +136,7 @@ scrumrun repair --recover-orphan-tasks --apply
 scrumrun review release --run
 ```
 
-`core.md` and `guardrails.md` are sealed Markdown policy. Agents never edit them during normal product work. An owner-requested policy change is reviewed and then sealed explicitly with `scrumrun update --project --seal-policy`; `doctor --strict` and release checks detect later policy drift.
+`core.md` and `guardrails.md` are sealed Markdown policy. Agents never edit them during normal product work. `.scrumrun/rules.md` is the separate, owner-editable operating map: it tells the agent where work belongs, where truth lives, and what validation applies in a scope; it never weakens a Guardrail. An owner-requested policy change is reviewed and then sealed explicitly with `scrumrun update --project --seal-policy`; `doctor --strict` and release checks detect later policy drift.
 
 Relations are plain, offline Markdown: stable IDs in frontmatter (`sprint: SPRINT-012`, `depends_on: [TASK-014, DEC-018]`) and relative links in `## Related`. Task Markdown is intentionally extensible: a Guardrail can require `## Migration Plan`, `## Rollback`, or `## Guardrail Evidence` only where relevant, and ScrumRun preserves every unknown section.
 
@@ -273,6 +279,7 @@ scrumrun doctor codex --strict
 .scrumrun/
   core.md
   guardrails.md
+  rules.md                        # owner-editable project operating map
   config.md
   project.md
   method.json
@@ -292,7 +299,7 @@ scrumrun doctor codex --strict
   vault.local.md                   # optional, ignored, never indexed
 ```
 
-`guardrails.md` is canonical project policy. Active `GR-NNN` rules are evaluated into explicit `passed`, `blocked`, or `deferred` results; blocks identify the exact Guardrail and deferred checks stay visible for their execution-time gate. `config.md` contains preferences and cannot weaken policy. Duplicate/unknown Guardrails, disabled approval, and unsafe read-only paths fail conformance. `state.md`, `map.md`, context packages, and SQLite are generated navigation aids, never authority. `state.md` carries the same source fingerprint used by intake, an RFC3339 generation time, and a watch fingerprint for fast verified staleness checks.
+`guardrails.md` is canonical project policy. Active `GR-NNN` rules are evaluated into explicit `passed`, `blocked`, or `deferred` results; blocks identify the exact Guardrail and deferred checks stay visible for their execution-time gate. `rules.md` is read immediately after Guardrails and is owner-editable: use it for directory ownership, sources of truth, conventions, and scoped validation. A `required` project rule is mandatory within its scope, but security and safety boundaries remain Guardrails. `config.md` contains preferences and cannot weaken policy. Duplicate/unknown Guardrails, disabled approval, and unsafe read-only paths fail conformance. `state.md`, `map.md`, context packages, and SQLite are generated navigation aids, never authority. `state.md` carries the same source fingerprint used by intake, an RFC3339 generation time, and a watch fingerprint for fast verified staleness checks.
 
 Approved Runs persist every deferred result as an append-only obligation and bind the exact policy plus workspace baseline. The normal final checkpoint verifies all workspace changes at once: owner/read-only scope, symlinks, new secret-like content, policy drift, and required Guardrail evidence. Completion fails closed when any verification is missing or fails. The 15-minute path-scoped Mutation Gateway remains available for teams that explicitly choose strict per-edit control.
 

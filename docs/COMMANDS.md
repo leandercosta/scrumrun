@@ -44,6 +44,7 @@ Every new Task starts with `## Done when` and `## Validation Scope`: only checks
 | Review | `--run` / `--record` | A verdict is evidence, not editable prose. Record another review if it changes. |
 | Knowledge, Decision, Insight, Dossier | create + lifecycle commands | Preserve evidence lineage; supersede/deprecate rather than rewrite confirmed truth. |
 | Guardrail | `--add` / `--retire` | Policy history must remain auditable. |
+| `rules.md` | Owner-maintained | Project operating map: routing, source-of-truth pointers, conventions, and scoped validation. Read after Guardrails; never weakens them. |
 | `state.md`, `map.md`, cache | rebuild commands | Derived projections, never manually edited. |
 
 ## Knowledge
@@ -69,13 +70,20 @@ Creation options include `--title`, `--content`, repeated `--evidence`, repeated
 scrumrun rules guardrail --add|--list|--show|--retire
 scrumrun rules reviewer --add|--list|--show|--run
 scrumrun review code --run
-scrumrun review artifact --run
+scrumrun review artifact --run [--staged]
 scrumrun review artifact --record --task TASK-NNN [--run RUN-NNN] [--title "..."] [--evidence "..."]
 scrumrun review migration --run
 scrumrun review release --run
 ```
 
-`review artifact --run` is read-only and returns a machine-readable 21-invariant project audit. `--record` reruns that audit and persists its exact pass/fail result as a canonical `REV-NNN`; supplied evidence is additive and cannot turn a failed audit into a pass. Other review routes require repository reasoning and remain read-only unless fixes receive separate approval.
+`review artifact --run` is read-only and returns a machine-readable project audit, including declarative Guardrail matches against the current Git worktree. `--staged` evaluates the Git index, for the optional pre-commit hook. `--record` reruns that audit and persists its exact pass/fail result as a canonical `REV-NNN`; supplied evidence is additive and cannot turn a failed audit into a pass. Other review routes require repository reasoning and remain read-only unless fixes receive separate approval.
+
+To install the optional offline hook locally:
+
+```bash
+cp node_modules/scrumrun/templates/shared/hooks/pre-commit .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
 
 ## Config and lifecycle
 
@@ -85,6 +93,7 @@ scrumrun config init --local|--shared|--lean|--no-agent-hint|--force
 scrumrun config update [all|codex|opencode|claude] [--project] [--seal-policy] [--migrate]
 scrumrun config migrate --to 2 --dry-run|--apply|--rollback
 scrumrun config doctor [all|codex|opencode|claude] [--strict] [--recover]
+scrumrun config watch --start|--stop|--status
 scrumrun config uninstall --force
 scrumrun config help <topic>
 ```
@@ -94,3 +103,5 @@ Top-level CLI aliases (`init`, `update`, `migrate`, `doctor`, `uninstall`, `stat
 Run transitions accept typed evidence through `--command`, `--test`, `--file`, `--review`, `--decision`, `--insight`, `--risk`, or generic `--evidence kind:value`. `doctor --recover` is an explicit write that resolves only safe pending kernel transactions; doctor without it remains read-only.
 
 Run `scrumrun commands` for grammar rendered directly from the current manifest.
+
+`watch` is an optional convenience, never a gate or authority. Set `watcher.enabled: true` in `.scrumrun/config.md`, then use `--start`. It records its liveness PID at `.scrumrun/.cache/watcher.pid`; `--stop` shuts that daemon down. Native recursive `fs.watch` is used where supported; otherwise the daemon falls back to portable polling. It ignores `vault.local.md`, `.cache/contexts/`, its own generated outputs, and writes only generated `state.md`, `map.md`, and `.cache/semantic-index.sqlite`.

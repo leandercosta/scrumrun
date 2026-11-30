@@ -66,3 +66,31 @@ scrumrun knowledge context --clear
 ```
 
 SQLite is ignored and disposable. The derived index records its search backend: FTS5/BM25 is selected when the current Node.js SQLite build supports it; otherwise ScrumRun uses deterministic parameterized token matching over the same artifact, code, and relation tables. Queries default to 10 records/40 relations and hard-cap at 100/100. Match type, truth state, warnings, relation counts, and evidence are returned so recommendations remain explainable.
+
+## Deterministic Dossier compaction
+
+Compaction is an opt-in maintenance operation for a project with many related,
+already reviewed memory records. It never calls an LLM and never runs in the
+background:
+
+```bash
+scrumrun knowledge dossier --compact --dry-run
+scrumrun knowledge dossier --compact --apply --approve
+scrumrun knowledge dossier --compact --rollback DOS-001
+```
+
+Only approved Knowledge and confirmed Insights without `superseded_by` are
+eligible. Each record is represented by its subject, declared relations
+(including `used_by`), and explicit `#tags` or `## Tags`/`## Topics` bullets.
+Two records are connected when the Jaccard overlap of those features is at
+least `memory.compaction.threshold` (default `0.6`). Connected components with
+at least `memory.compaction.min_members` records (default `3`) become proposed
+clusters. IDs, feature sorting, links, and labels are all deterministic.
+
+Dry-run is read-only and reports member IDs, pair evidence, score and effective
+configuration. Apply additionally requires the explicit `--approve` flag: it
+creates a Dossier with original artifact IDs as evidence and adds only
+`superseded_by: DOS-NNN` to the source records. Sources are never deleted. The
+Dossier holds a reversible snapshot; rollback restores byte-exact sources only
+when they have not changed since compaction, then archives the Dossier. This
+refusal protects later owner edits rather than overwriting them.

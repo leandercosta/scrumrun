@@ -7,9 +7,10 @@ This project uses ScrumRun. The method is mandatory; the direct CLI is `scrumrun
 For normal work, read:
 
 1. `.scrumrun/guardrails.md` — canonical project policy;
-2. `.scrumrun/state.md` — the briefing: active work, recent completions, open decisions, active memory, backlog queue, and pointers;
-3. the referenced Task, Sprint, Feature, Run, Memory, and Review artifacts relevant to the request (go deeper only when the briefing lacks what you need);
-4. `.scrumrun/core.md` when the method contract or an exceptional transition is needed.
+2. `.scrumrun/rules.md` — project directory map, sources of truth, scoped conventions, and validation expectations;
+3. `.scrumrun/state.md` — the briefing: active work, recent completions, open decisions, active memory, backlog queue, and pointers;
+4. the referenced Task, Sprint, Feature, Run, Memory, and Review artifacts relevant to the request (go deeper only when the briefing lacks what you need);
+5. `.scrumrun/core.md` when the method contract or an exceptional transition is needed.
 
 Natural-language product requests begin with a read-only understanding pass. Before explicit approval, do not modify application code. After approval, operate directly in `.scrumrun/` Markdown and source files; normal work must not depend on a CLI state transition.
 
@@ -29,7 +30,7 @@ After approval:
 - learning proposes evidence-backed Knowledge, Decisions, or candidate Insights after delivery, or only when it materially helps the current implementation; it never interrupts execution;
 - guardrails remain mandatory: stop only for an explicit Guardrail, security/secret risk, destructive action without approval, or an unmet required Acceptance Criterion. Status vocabulary, missing Runs, unavailable optional tests, and stale generated state are warnings to reconcile, not blockers.
 
-`core.md` and `guardrails.md` are sealed policy. Never edit either during a product Task. A policy change requires an explicit owner request; after review, seal it at the maintenance edge with `scrumrun update --project --seal-policy`.
+`core.md` and `guardrails.md` are sealed policy. Never edit either during a product Task. `.scrumrun/rules.md` is owner-editable operational context: obey its applicable `required` rules, use its routing before changing code, and never treat it as permission to bypass a Guardrail. A policy change requires an explicit owner request; after review, seal it at the maintenance edge with `scrumrun update --project --seal-policy`.
 
 Artifacts are local Markdown connected by stable IDs and relative links. Preserve any owner-defined frontmatter and sections in a Task. A Guardrail may require sections such as `## Migration Plan`, `## Rollback`, or `## Guardrail Evidence`; add them only to the affected Task.
 

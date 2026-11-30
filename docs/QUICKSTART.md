@@ -150,9 +150,17 @@ satisfied with the plan.
 `.scrumrun/vault.local.md` for local-only plaintext that is never indexed
 and never migrated.
 
-**How do I add my own project rules?** Edit `.scrumrun/guardrails.md`.
-Each rule has `Status`, `Enforcement`, `Scope`, and `Rule` fields and gets
-a stable `GR-NNN` id.
+**How do I add my own project rules?** Use the two files deliberately:
+
+- Edit `.scrumrun/guardrails.md` for non-negotiable safety/policy boundaries.
+  Each rule has `Status`, `Enforcement`, `Scope`, and `Rule` fields and gets
+  a stable `GR-NNN` id.
+- Edit `.scrumrun/rules.md` for the project operating map: directory ownership,
+  sources of truth, conventions, and scoped validation. It is read before
+  execution but can never weaken Guardrails.
+
+Existing projects receive the starter `rules.md` without overwriting owner
+content when you run `scrumrun update all --project`.
 
 **What if something goes wrong?** Every user-facing failure carries a
 stable `SR-E-NNN` code. Grep it in [`docs/ERROR-CODES.md`](ERROR-CODES.md)

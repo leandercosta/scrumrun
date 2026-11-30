@@ -24,19 +24,21 @@ Apply instructions in this order:
 1. system and owner instructions;
 2. universal method invariants in `core.md`/`SPEC.md`;
 3. `.scrumrun/guardrails.md`;
-4. relevant confirmed Decisions and approved Knowledge;
-5. active Task, Sprint, Feature, and Run;
-6. relevant history and evidence;
-7. generated `state.md`, `map.md`, and cache views.
+4. `.scrumrun/rules.md` — the owner-editable project operating map;
+5. relevant confirmed Decisions and approved Knowledge;
+6. active Task, Sprint, Feature, and Run;
+7. relevant history and evidence;
+8. generated `state.md`, `map.md`, and cache views.
 
 Normal hot path:
 
 1. read `.scrumrun/method.json` — its `paths` block is the authoritative index of every canonical location; navigate by that index and never grep for legacy paths (`goals/`, `backlog.md`, `sprint.md`, `history.md`);
 2. read `AGENTS.md`;
 3. read `.scrumrun/guardrails.md`;
-4. read `.scrumrun/state.md` — the **briefing**: active work, recent completions with their technical summaries, open decisions, active memory, backlog queue, and pointers;
-5. follow the briefing's pointers to only the relevant canonical artifacts; go deeper only when the briefing lacks what you need (`## Where to look`, `scrumrun knowledge study "<topic>"`);
-6. load `.scrumrun/core.md` when the method contract or an exceptional transition is needed.
+4. read `.scrumrun/rules.md` — directory ownership, sources of truth, scoped conventions, and validation expectations; apply only sections relevant to the Task;
+5. read `.scrumrun/state.md` — the **briefing**: active work, recent completions with their technical summaries, open decisions, active memory, backlog queue, and pointers;
+6. follow the briefing's pointers to only the relevant canonical artifacts; go deeper only when the briefing lacks what you need (`## Where to look`, `scrumrun knowledge study "<topic>"`);
+7. load `.scrumrun/core.md` when the method contract or an exceptional transition is needed.
 
 **Markdown is the daily runtime.** After approval, work directly in source files and the relevant `.scrumrun/` Markdown until the approved Task is delivered. Continue the full loop — discover → implement → verify → fix → verify — before responding. A progress report is allowed only when the owner asks for status and must be followed immediately by further execution; it never ends the Task. Do not stop to issue a progress report, inventory, decomposition, or list of remaining work; those are internal implementation steps. A missing implementation discovered in scope remains required work now, never a follow-up or a “next step”. Stop only for an owner decision, external access, an explicit Guardrail, security/secret risk, destructive work without approval, or an unmet required delivery criterion. Do not invoke `npx scrumrun@latest` or normal `scrumrun plan/run` commands during execution. The CLI is optional maintenance for `init`, `update --project`, `migrate`, `repair`, `doctor`, reports, and release checks.
 
@@ -142,7 +144,7 @@ Useful relations include `defined_in`, `depends_on`, `used_by`, `constrained_by`
 
 ## Guardrails
 
-`.scrumrun/guardrails.md` is the sole canonical project-policy artifact in v2. `golden-rules.md` is a v1 compatibility source only.
+`.scrumrun/guardrails.md` is the sole canonical project-policy artifact in v2. `.scrumrun/rules.md` is its complementary, owner-editable operating map: it is mandatory context before execution, but never weakens Guardrails or invents a stop condition. `golden-rules.md` is a v1 compatibility source only.
 
 - Guardrails are mandatory, stable-id, append-preserving policies.
 - Fresh v2 rules declare `Status`, `Enforcement`, `Scope`, and `Rule`; migrated prose may use deterministic enforcement inference until normalized.
