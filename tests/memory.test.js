@@ -8,6 +8,7 @@ const test = require("node:test");
 const { ArtifactRepository, METHOD_VERSION } = require("../lib/v2/artifacts");
 const { INDEX_SCHEMA_VERSION, graphIndex, indexPath, indexStatus, mapStatus, queryIndex, rebuildIndex, writeMap } = require("../lib/memory/index");
 const { createMemory, listMemory, transitionMemory } = require("../lib/memory/service");
+const { applyCompaction, proposedClusters, rollbackCompaction } = require("../lib/memory/compaction");
 
 const bin = path.resolve(__dirname, "..", "bin", "scrumrun.js");
 
@@ -147,6 +148,56 @@ test("active dossiers require evidence and relations cannot fail silently", () =
   assert.throws(() => createMemory(root, "insight", { title: "Bad graph", relations: ["not a relation"] }), /Malformed relation/);
   const dossier = createMemory(root, "dossier", { title: "Pricing dossier", evidence: ["pricing.js"] });
   assert.equal(dossier.record.status, "active");
+});
+
+test("deterministic Dossier compaction previews, applies, and rolls back byte-exact memory", () => {
+  const root = project();
+  const sources = ["Price placement", "Quote pricing consumer", "Order pricing consumer"].map((title) => {
+    const insight = createMemory(root, "insight", {
+      title,
+      content: `${title} belongs to the commercial pricing module.`,
+      evidence: ["pricing.js"],
+      relations: ["used_by: module:pricing"],
+      sourceType: "human"
+    });
+    return transitionMemory(root, "insight", insight.record.id, "confirm");
+  });
+  const unrelated = createMemory(root, "insight", {
+    title: "Authentication isolation",
+    evidence: ["pricing.js"],
+    relations: ["used_by: module:authentication"],
+    sourceType: "human"
+  });
+  transitionMemory(root, "insight", unrelated.record.id, "confirm");
+  const originals = new Map(sources.map((source) => [source.record.id, fs.readFileSync(source.file, "utf8")]));
+
+  const preview = proposedClusters(root);
+  assert.equal(preview.config.threshold, 0.6);
+  assert.equal(preview.clusters.length, 1);
+  assert.deepEqual(preview.clusters[0].members.map((member) => member.id), sources.map((source) => source.record.id));
+  assert.throws(() => applyCompaction(root), /requires explicit approval/);
+
+  const dry = run(root, "knowledge", "dossier", "--compact", "--dry-run");
+  assert.equal(JSON.parse(dry).clusters.length, 1);
+  assert.deepEqual(sources.map((source) => fs.readFileSync(source.file, "utf8")), [...originals.values()]);
+
+  const applied = applyCompaction(root, { approved: true });
+  assert.equal(applied.applied.length, 1);
+  const dossierId = applied.applied[0].dossier;
+  for (const source of sources) {
+    const reread = new ArtifactRepository(path.join(root, ".scrumrun")).read("insight", source.record.id);
+    assert.equal(reread.record.superseded_by, dossierId);
+  }
+  const remaining = new ArtifactRepository(path.join(root, ".scrumrun")).read("insight", unrelated.record.id);
+  assert.equal(remaining.record.superseded_by, undefined);
+
+  const rolledBack = rollbackCompaction(root, dossierId);
+  assert.deepEqual(rolledBack.restored, sources.map((source) => source.record.id));
+  for (const [id, content] of originals) {
+    const source = sources.find((item) => item.record.id === id);
+    assert.equal(fs.readFileSync(source.file, "utf8"), content);
+  }
+  assert.equal(new ArtifactRepository(path.join(root, ".scrumrun")).read("dossier", dossierId).record.status, "archived");
 });
 
 test("artifact evidence resolves through stable ids and invalidated truth is inactive", () => {
